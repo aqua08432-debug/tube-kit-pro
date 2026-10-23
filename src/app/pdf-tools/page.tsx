@@ -2,21 +2,23 @@
 
 import Link from "next/link";
 import AppLayout from "@/components/AppLayout";
-import { MessageSquare, Languages, ScanSearch, Minimize2, FileEdit, BarChart2, Monitor, ImageIcon, FileCode, Scissors, Wrench, Hash, FileBarChart, ArrowRight, Upload, CloudUpload } from "lucide-react";
+import { MessageSquare, Minimize2, FileEdit, BarChart2, Monitor, ImageIcon, Scissors, Hash, ArrowRight, Combine, RotateCw, Droplet, Lock, Unlock, ImagePlus } from "lucide-react";
 
 const PDF_TOOLS = [
+    { icon: Combine, label: "Merge PDF", desc: "Combine multiple PDFs into one file", href: "/merge-pdf", color: "#EF4444" },
+    { icon: Scissors, label: "Split PDF", desc: "Separate pages or extract a page range", href: "/split-pdf", color: "#F97316" },
     { icon: MessageSquare, label: "PDF Chat", desc: "Ask AI questions about your PDF document", href: "/pdf-chat", color: "#06B6D4", featured: true },
-    { icon: Languages, label: "PDF Translator", desc: "Translate PDFs to any language instantly", href: "/pdf-translator", color: "#8B5CF6" },
-    { icon: ScanSearch, label: "OCR PDF", desc: "Extract text from scanned PDFs with AI OCR", href: "/ocr-pdf", color: "#F59E0B" },
-    { icon: Minimize2, label: "Compress PDF", desc: "Reduce PDF file size without quality loss", href: "/compress-pdf", color: "#10B981" },
-    { icon: FileEdit, label: "PDF to Word", desc: "Convert PDF to editable .docx file", href: "/pdf-to-word", color: "#3B82F6" },
-    { icon: BarChart2, label: "PDF to Excel", desc: "Extract tables from PDFs to spreadsheets", href: "/pdf-to-excel", color: "#22C55E" },
-    { icon: Monitor, label: "PDF to PPT", desc: "Convert PDF slides to PowerPoint", href: "/pdf-to-ppt", color: "#FF6B35" },
-    { icon: ImageIcon, label: "PDF to Image", desc: "Export each PDF page as high-res image", href: "/pdf-to-image", color: "#EC4899" },
-    { icon: FileCode, label: "Markdown to PDF", desc: "Render Markdown files as clean PDFs", href: "/markdown-to-pdf", color: "#A78BFA" },
-    { icon: Scissors, label: "Remove Blanks", desc: "Delete blank pages from any PDF", href: "/remove-pdf-blanks", color: "#FB923C" },
-    { icon: Wrench, label: "Repair PDF", desc: "Fix corrupt or damaged PDF files", href: "/repair-pdf", color: "#94A3B8" },
-    { icon: Hash, label: "PDF to Markdown", desc: "Convert PDF content to Markdown format", href: "/pdf-to-markdown", color: "#34D399" },
+    { icon: Minimize2, label: "Compress PDF", desc: "Reduce PDF file size by recompressing embedded images", href: "/compress-pdf", color: "#10B981" },
+    { icon: RotateCw, label: "Rotate PDF", desc: "Rotate pages by 90°, 180°, or 270°", href: "/rotate-pdf", color: "#F59E0B" },
+    { icon: Droplet, label: "Watermark PDF", desc: "Stamp diagonal text watermarks across every page", href: "/watermark-pdf", color: "#8B5CF6" },
+    { icon: Lock, label: "Protect PDF", desc: "Encrypt and lock your PDF with a password", href: "/protect-pdf", color: "#EF4444" },
+    { icon: Unlock, label: "Unlock PDF", desc: "Remove a known password from an encrypted PDF", href: "/unlock-pdf", color: "#22C55E" },
+    { icon: Hash, label: "Page Numbers", desc: "Stamp page numbers onto every page", href: "/page-numbers-pdf", color: "#3B82F6" },
+    { icon: FileEdit, label: "PDF to Word", desc: "Convert PDF text and headings into an editable .docx file", href: "/pdf-to-word", color: "#3B82F6" },
+    { icon: BarChart2, label: "PDF to Excel", desc: "Extract tables from PDFs into an editable .xlsx spreadsheet", href: "/pdf-to-excel", color: "#22C55E" },
+    { icon: Monitor, label: "PDF to Presentation", desc: "Export PDF slides as high-res PNGs + Markdown speaker notes", href: "/pdf-to-ppt", color: "#FF6B35" },
+    { icon: ImageIcon, label: "PDF to Image", desc: "Export each PDF page as a high-resolution PNG or JPG", href: "/pdf-to-image", color: "#EC4899" },
+    { icon: ImagePlus, label: "JPG to PDF", desc: "Combine multiple images into a single PDF document", href: "/jpg-to-pdf", color: "#EC4899" },
 ];
 
 export default function PDFToolsPage() {
@@ -26,27 +28,11 @@ export default function PDFToolsPage() {
                 {/* Header */}
                 <div className="mb-8">
                     <h1 style={{ fontFamily: "'Sora', sans-serif", fontWeight: 800, fontSize: "32px", color: "#fff", marginBottom: "8px" }}>
-                        AI PDF Tools
+                        PDF &amp; Document Suite
                     </h1>
                     <p style={{ color: "#606060", fontSize: "16px", lineHeight: 1.6 }}>
-                        Everything you need to work with PDFs — convert, compress, edit, and chat with AI.
+                        Everything you need to work with PDFs — merge, split, compress, convert to Office formats, and chat with grounded AI.
                     </p>
-                </div>
-
-                {/* Upload zone */}
-                <div className="upload-zone mb-8" style={{ padding: "48px" }}>
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
-                        <div style={{ width: "56px", height: "56px", borderRadius: "14px", background: "rgba(255,45,45,0.1)", border: "1px solid rgba(255,45,45,0.2)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <CloudUpload size={26} style={{ color: "#FF2D2D" }} />
-                        </div>
-                        <div>
-                            <p style={{ fontSize: "16px", fontWeight: 600, color: "#fff", marginBottom: "4px", textAlign: "center" }}>Drop your PDF here</p>
-                            <p style={{ fontSize: "13px", color: "#606060", textAlign: "center" }}>or click to upload • Max 50MB • SSL Encrypted</p>
-                        </div>
-                        <button className="btn-red" style={{ padding: "10px 24px", fontSize: "14px", fontWeight: 600, borderRadius: "8px", position: "relative", zIndex: 1 }}>
-                            <span style={{ position: "relative", zIndex: 1 }}>Browse Files</span>
-                        </button>
-                    </div>
                 </div>
 
                 {/* Featured: PDF Chat banner */}
@@ -64,16 +50,16 @@ export default function PDFToolsPage() {
                                 <span style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, fontSize: "18px", color: "#fff" }}>PDF Chat</span>
                                 <span className="feature-badge">Featured</span>
                             </div>
-                            <p style={{ fontSize: "14px", color: "#A0A0A0" }}>Upload any PDF and have an AI-powered conversation with it. Get answers, summaries, and insights instantly.</p>
+                            <p style={{ fontSize: "14px", color: "#A0A0A0" }}>Upload any PDF and ask questions grounded in the extracted pages with page citations.</p>
                         </div>
                     </div>
                     <ArrowRight size={20} style={{ color: "#06B6D4", flexShrink: 0 }} />
                 </Link>
 
                 {/* Tool Grid */}
-                <h2 style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, fontSize: "18px", color: "#fff", marginBottom: "16px" }}>All PDF Tools</h2>
+                <h2 style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, fontSize: "18px", color: "#fff", marginBottom: "16px" }}>All PDF Tools ({PDF_TOOLS.length})</h2>
                 <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
-                    {PDF_TOOLS.filter(t => !t.featured).map((tool) => {
+                    {PDF_TOOLS.map((tool) => {
                         const Icon = tool.icon;
                         return (
                             <Link

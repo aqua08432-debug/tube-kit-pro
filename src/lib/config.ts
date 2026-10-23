@@ -1,26 +1,36 @@
 // API Configuration for TubeKit Pro
-// Handles both local dev (proxied to Python on :8000) and Vercel (serverless Python)
+// Supports Next.js route handlers (/api/*), local Python backend (:8000), and external API_BASE_URL for mobile/Capacitor
 
-export const API_BASE_URL = "";
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/+$/, "");
 
 export const IS_NATIVE =
-  typeof window !== "undefined" && (window as any).Capacitor !== undefined;
+  typeof window !== "undefined" && (window as unknown as Record<string, unknown>).Capacitor !== undefined;
 
+/**
+ * Normalize an endpoint so `/analyze`, `analyze`, or `/api/analyze`
+ * always resolves to `/api/analyze` (or `${API_BASE_URL}/api/analyze`).
+ * Never produces double `/api/api/...`.
+ */
 export function getApiUrl(endpoint: string): string {
-  const clean = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-  return `/api${clean}`;
+  const trimmed = (endpoint || "").trim();
+  const withoutApi = trimmed.replace(/^\/?(?:api\/)+/i, "");
+  const clean = withoutApi.startsWith("/") ? withoutApi : `/${withoutApi}`;
+  return `${API_BASE_URL}/api${clean}`;
 }
 
-export async function apiFetch(endpoint: string, options: RequestInit = {}) {
+export async function apiFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
   const url = getApiUrl(endpoint);
-  const response = await fetch(url, {
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+
+  const headers = new Headers(options.headers || {});
+  if (!isFormData && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  return fetch(url, {
     ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
+    headers,
   });
-  return response;
 }
 
 /** Read a query-string param from the current URL (client-side only). */
@@ -49,15 +59,16 @@ export async function startDownloadAndPoll(
 
   return new Promise((resolve, reject) => {
     let polls = 0;
-    const MAX = 120;
+    const MAX = 180;
     const timer = setInterval(async () => {
       polls++;
       try {
-        const s = await (
-          await apiFetch(`/status/${jobId}?t=${Date.now()}`, { cache: "no-store" })
-        ).json();
+        const statusRes = await apiFetch(`/status/${jobId}?t=${Date.now()}`, { cache: "no-store" });
+        const s = await statusRes.json();
 
-        if (s.progress > 0) onProgress(Math.min(95, s.progress));
+        if (typeof s.progress === "number" && s.progress > 0) {
+          onProgress(Math.min(95, s.progress));
+        }
 
         if (s.status === "complete") {
           clearInterval(timer);
@@ -65,7 +76,7 @@ export async function startDownloadAndPoll(
           resolve({ jobId, filename: s.filename });
         } else if (s.status === "error") {
           clearInterval(timer);
-          reject(new Error(s.error || "Download failed"));
+          reject(new Error(s.error || s.detail || "Download failed"));
         } else if (polls >= MAX) {
           clearInterval(timer);
           reject(new Error("Download timed out. Try a shorter video."));

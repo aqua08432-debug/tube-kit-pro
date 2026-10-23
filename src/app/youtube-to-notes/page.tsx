@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
 import AppLayout from "@/components/AppLayout";
-import { BookOpen, Loader2, Copy, Download, Check, AlertCircle } from "lucide-react";
+import { BookOpen, Loader2, Copy, Download, Check, AlertCircle, GraduationCap, Briefcase, PenLine, ListChecks, Brain, type LucideIcon } from "lucide-react";
 
-const STYLES: Record<string,{label:string;icon:string;desc:string}> = {
-  study:{label:"Study Notes",icon:"📚",desc:"Sections, definitions & concepts"},
-  meeting:{label:"Meeting Notes",icon:"💼",desc:"Agenda, points & action items"},
-  outline:{label:"Blog Outline",icon:"✍️",desc:"Hierarchical headers"},
-  action:{label:"Action Items",icon:"✅",desc:"Tasks and next steps"},
-  mindmap:{label:"Mind Map",icon:"🧠",desc:"Central topic with branches"},
+const STYLES: Record<string,{label:string;icon:LucideIcon;desc:string}> = {
+  study:{label:"Study Notes",icon:GraduationCap,desc:"Sections, definitions & concepts"},
+  meeting:{label:"Meeting Notes",icon:Briefcase,desc:"Agenda, points & action items"},
+  outline:{label:"Blog Outline",icon:PenLine,desc:"Hierarchical headers"},
+  action:{label:"Action Items",icon:ListChecks,desc:"Tasks and next steps"},
+  mindmap:{label:"Mind Map",icon:Brain,desc:"Central topic with branches"},
 };
 
 export default function YouTubeToNotesPage() {
@@ -44,7 +44,7 @@ export default function YouTubeToNotesPage() {
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:"12px"}}>
               {Object.entries(STYLES).map(([key,val])=>(
                 <button key={key} onClick={()=>setStyle(key)} className="p-3 rounded-xl text-left" style={{border:`1px solid ${style===key?"rgba(255,45,45,0.4)":"rgba(255,255,255,0.06)"}`,background:style===key?"rgba(255,45,45,0.08)":"rgba(255,255,255,0.02)",cursor:"pointer"}}>
-                  <div style={{fontSize:"20px",marginBottom:"4px"}}>{val.icon}</div>
+                  <val.icon size={20} style={{marginBottom:"4px",color:style===key?"#FF2D2D":"#A0A0A0"}}/>
                   <div style={{fontSize:"13px",fontWeight:600,color:style===key?"#FF2D2D":"#fff",marginBottom:"2px"}}>{val.label}</div>
                   <div style={{fontSize:"11px",color:"#606060"}}>{val.desc}</div>
                 </button>

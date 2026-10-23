@@ -1,46 +1,88 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import AppLayout from "@/components/AppLayout";
-import { Upload, Loader2, Download, CheckCircle, X, CloudUpload, Mail, Cloud } from "lucide-react";
+import { Upload, Loader2, Download, CheckCircle, X, CloudUpload, FileText, Lock, Zap, Trash2, AlertCircle } from "lucide-react";
 
 interface PDFConverterPageProps {
     title: string;
     subtitle: string;
     targetFormat: string;
-    targetExt: string;
+    targetExt: string; // e.g. ".pdf", ".zip"
     iconColor: string;
     icon: React.ReactNode;
+    /** Backend proxy path this tool posts to, e.g. "/api/pdf/compress" */
+    apiPath: string;
+    /** Accepted file input types, default PDF only */
+    accept?: string;
+    /** Extra form fields to send alongside the file (e.g. { level: "medium" }) */
+    extraFields?: Record<string, string>;
+    /** Render prop so the parent page can manage its own option state */
     conversionOptions?: React.ReactNode;
 }
 
 export default function PDFConverterTemplate({
-    title, subtitle, targetFormat, targetExt, iconColor, icon, conversionOptions,
+    title, subtitle, targetFormat, targetExt, iconColor, icon,
+    apiPath, accept = "application/pdf", extraFields = {}, conversionOptions,
 }: PDFConverterPageProps) {
-    const [file, setFile] = useState<{ name: string; size: string; pages: number } | null>(null);
+    const [file, setFile] = useState<File | null>(null);
     const [dragging, setDragging] = useState(false);
     const [converting, setConverting] = useState(false);
-    const [progress, setProgress] = useState(0);
     const [done, setDone] = useState(false);
-    const [pastedUrl, setPastedUrl] = useState("");
+    const [error, setError] = useState("");
+    const [resultBlob, setResultBlob] = useState<Blob | null>(null);
+    const [resultName, setResultName] = useState("");
+    const inputRef = useRef<HTMLInputElement>(null);
 
-    function simulateUpload() {
-        setFile({ name: "document.pdf", size: "2.4 MB", pages: 12 });
-        setDone(false);
+    function pickFile() { inputRef.current?.click(); }
+
+    function onFileSelected(f: File | undefined | null) {
+        if (!f) return;
+        setFile(f); setDone(false); setError(""); setResultBlob(null);
     }
 
-    function handleConvert() {
+    async function handleConvert() {
         if (!file) return;
-        setConverting(true); setProgress(0); setDone(false);
-        const iv = setInterval(() => {
-            setProgress((p) => {
-                if (p >= 100) { clearInterval(iv); setConverting(false); setDone(true); return 100; }
-                return p + Math.random() * 10;
-            });
-        }, 250);
+        setConverting(true); setDone(false); setError("");
+        try {
+            const fd = new FormData();
+            fd.append("file", file);
+            Object.entries(extraFields).forEach(([k, v]) => fd.append(k, v));
+
+            const res = await fetch(apiPath, { method: "POST", body: fd });
+            if (!res.ok) {
+                let msg = "Conversion failed";
+                try {
+                    const errJson = await res.json();
+                    msg = errJson.error || errJson.detail || msg;
+                } catch {}
+                throw new Error(msg);
+            }
+            const blob = await res.blob();
+            const disposition = res.headers.get("content-disposition") || "";
+            const match = disposition.match(/filename="?([^"]+)"?/);
+            const name = match ? match[1] : `output${targetExt}`;
+
+            setResultBlob(blob);
+            setResultName(name);
+            setDone(true);
+        } catch (e: any) {
+            setError(e.message || "Something went wrong");
+        } finally {
+            setConverting(false);
+        }
     }
 
-    function handleRemove() { setFile(null); setDone(false); setProgress(0); }
+    function handleDownload() {
+        if (!resultBlob) return;
+        const url = URL.createObjectURL(resultBlob);
+        const a = document.createElement("a");
+        a.href = url; a.download = resultName || `output${targetExt}`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function handleRemove() { setFile(null); setDone(false); setError(""); setResultBlob(null); }
 
     return (
         <AppLayout>
@@ -58,41 +100,30 @@ export default function PDFConverterTemplate({
                     </div>
                 </div>
 
+                <input
+                    ref={inputRef}
+                    type="file"
+                    accept={accept}
+                    style={{ display: "none" }}
+                    onChange={(e) => onFileSelected(e.target.files?.[0])}
+                />
+
                 {/* Upload zone */}
                 {!file && (
                     <div
                         className={`upload-zone ${dragging ? "dragging" : ""} mb-5`}
                         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
                         onDragLeave={() => setDragging(false)}
-                        onDrop={(e) => { e.preventDefault(); setDragging(false); simulateUpload(); }}
-                        onClick={simulateUpload}
-                        style={{ padding: "56px 40px" }}
+                        onDrop={(e) => { e.preventDefault(); setDragging(false); onFileSelected(e.dataTransfer.files?.[0]); }}
+                        onClick={pickFile}
+                        style={{ padding: "56px 40px", cursor: "pointer" }}
                     >
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
                             <CloudUpload size={36} style={{ color: dragging ? "#FF2D2D" : "#606060" }} />
                             <div>
-                                <p style={{ fontSize: "16px", fontWeight: 600, color: "#fff", marginBottom: "4px", textAlign: "center" }}>Drop PDF here or click to browse</p>
-                                <p style={{ fontSize: "13px", color: "#606060", textAlign: "center" }}>Max 50MB • SSL Encrypted • Auto-deleted in 24 hours</p>
+                                <p style={{ fontSize: "16px", fontWeight: 600, color: "#fff", marginBottom: "4px", textAlign: "center" }}>Drop file here or click to browse</p>
+                                <p style={{ fontSize: "13px", color: "#606060", textAlign: "center" }}>Max 50MB • Processed on your server</p>
                             </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Alternative inputs */}
-                {!file && (
-                    <div className="mb-5">
-                        <div className="flex items-center gap-3 mb-3">
-                            <div className="divider flex-1" />
-                            <span style={{ fontSize: "12px", color: "#606060" }}>OR</span>
-                            <div className="divider flex-1" />
-                        </div>
-                        <div className="flex gap-2">
-                            <div className="flex-1 relative">
-                                <input type="text" value={pastedUrl} onChange={(e) => setPastedUrl(e.target.value)} placeholder="Paste file URL..." className="input-field" style={{ fontSize: "13px", padding: "9px 14px" }} />
-                            </div>
-                            <button className="btn-ghost flex items-center gap-2" style={{ padding: "9px 14px", fontSize: "13px", whiteSpace: "nowrap" }}>
-                                <Cloud size={14} /> Google Drive
-                            </button>
                         </div>
                     </div>
                 )}
@@ -101,10 +132,10 @@ export default function PDFConverterTemplate({
                 {file && !done && (
                     <div className="glass-card mb-5 p-4">
                         <div className="flex items-center gap-3">
-                            <div style={{ fontSize: "28px" }}>📄</div>
+                            <FileText size={26} style={{ color: "#606060" }} />
                             <div className="flex-1 min-w-0">
                                 <p style={{ fontSize: "14px", fontWeight: 600, color: "#fff", marginBottom: "2px" }}>{file.name}</p>
-                                <p style={{ fontSize: "12px", color: "#606060" }}>{file.size} • {file.pages} pages</p>
+                                <p style={{ fontSize: "12px", color: "#606060" }}>{(file.size / 1024 / 1024).toFixed(2)} MB</p>
                             </div>
                             <button onClick={handleRemove} className="btn-ghost" style={{ padding: "6px" }}>
                                 <X size={15} />
@@ -118,6 +149,12 @@ export default function PDFConverterTemplate({
                     <div className="glass-card p-5 mb-5">{conversionOptions}</div>
                 )}
 
+                {error && (
+                    <div className="mb-4 flex items-center gap-2 p-3 rounded-lg" style={{ background: "rgba(255,45,45,0.08)", border: "1px solid rgba(255,45,45,0.2)", fontSize: "13px", color: "#FF6B6B" }}>
+                        <AlertCircle size={14} /> {error}
+                    </div>
+                )}
+
                 {/* Convert button */}
                 {file && !converting && !done && (
                     <button onClick={handleConvert} className="btn-red w-full flex items-center justify-center gap-2" style={{ padding: "15px", fontSize: "16px", fontWeight: 700, borderRadius: "10px", position: "relative", zIndex: 1 }}>
@@ -127,17 +164,10 @@ export default function PDFConverterTemplate({
 
                 {/* Progress */}
                 {converting && (
-                    <div className="glass-card p-6" style={{ animation: "slideUp 0.4s ease-out" }}>
-                        <div className="flex items-center justify-between mb-3">
-                            <div className="flex items-center gap-2">
-                                <Loader2 size={15} className="animate-spin" style={{ color: "#FF2D2D" }} />
-                                <span style={{ fontSize: "14px", color: "#A0A0A0" }}>Converting to {targetFormat}...</span>
-                            </div>
-                            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "14px", fontWeight: 600, color: "#fff" }}>{Math.round(Math.min(progress, 100))}%</span>
-                        </div>
-                        <div className="progress-bar">
-                            <div className="progress-fill" style={{ width: `${Math.min(progress, 100)}%` }} />
-                        </div>
+                    <div className="glass-card p-6 text-center" style={{ animation: "slideUp 0.3s ease-out" }}>
+                        <Loader2 size={28} className="animate-spin mx-auto mb-3" style={{ color: "#FF2D2D" }} />
+                        <p style={{ fontSize: "14px", color: "#fff", fontWeight: 600 }}>Converting to {targetFormat}...</p>
+                        <p style={{ fontSize: "12px", color: "#606060", marginTop: "4px" }}>Processing document structure and pages...</p>
                     </div>
                 )}
 
@@ -148,16 +178,13 @@ export default function PDFConverterTemplate({
                             <CheckCircle size={26} style={{ color: "#10B981" }} />
                         </div>
                         <h3 style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, fontSize: "18px", color: "#fff", marginBottom: "4px" }}>Conversion Complete!</h3>
-                        <p style={{ fontSize: "13px", color: "#606060", marginBottom: "20px" }}>Your {targetFormat} file is ready. It will be auto-deleted in 24 hours.</p>
+                        <p style={{ fontSize: "13px", color: "#606060", marginBottom: "20px" }}>{resultName}</p>
                         <div className="flex flex-wrap gap-3 justify-center">
-                            <button className="btn-red flex items-center gap-2" style={{ padding: "11px 22px", fontSize: "14px", fontWeight: 600, position: "relative", zIndex: 1 }}>
-                                <Download size={15} /> Download {targetExt}
+                            <button onClick={handleDownload} className="btn-red flex items-center gap-2" style={{ padding: "11px 22px", fontSize: "14px", fontWeight: 600, position: "relative", zIndex: 1 }}>
+                                <Download size={15} /> Download {resultName || targetExt}
                             </button>
-                            <button className="btn-ghost flex items-center gap-2" style={{ padding: "11px 22px", fontSize: "14px" }}>
-                                <Mail size={15} /> Send to Email
-                            </button>
-                            <button className="btn-ghost flex items-center gap-2" style={{ padding: "11px 22px", fontSize: "14px" }}>
-                                <Cloud size={15} /> Save to Drive
+                            <button onClick={handleRemove} className="btn-ghost flex items-center gap-2" style={{ padding: "11px 22px", fontSize: "14px" }}>
+                                Convert Another
                             </button>
                         </div>
                     </div>
@@ -165,8 +192,14 @@ export default function PDFConverterTemplate({
 
                 {/* Info footer */}
                 <div className="flex items-center justify-center gap-6 mt-6">
-                    {["🔒 SSL Encrypted", "⚡ Fast Conversion", "🗑️ Auto-deleted 24h"].map((t) => (
-                        <span key={t} style={{ fontSize: "12px", color: "#606060" }}>{t}</span>
+                    {[
+                        { Icon: Lock, label: "Processed Locally" },
+                        { Icon: Zap, label: "Fast Conversion" },
+                        { Icon: Trash2, label: "Nothing Stored" },
+                    ].map((t) => (
+                        <span key={t.label} className="flex items-center gap-1.5" style={{ fontSize: "12px", color: "#606060" }}>
+                            <t.Icon size={13} strokeWidth={1.75} /> {t.label}
+                        </span>
                     ))}
                 </div>
             </div>

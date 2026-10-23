@@ -2,30 +2,33 @@
 
 import { useState } from "react";
 import AppLayout from "@/components/AppLayout";
-import { Check, Zap, Crown, Shield, Loader2 } from "lucide-react";
+import { Check, Zap, Crown, Shield, Loader2, AlertCircle } from "lucide-react";
 
 export default function PricingPage() {
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
 
-    const handleCheckout = async (priceId: string) => {
+    const handleCheckout = async () => {
         setLoading(true);
+        setError("");
         try {
             const res = await fetch("/api/checkout", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ priceId }),
+                body: JSON.stringify({
+                    priceId: process.env.NEXT_PUBLIC_STRIPE_PRICE_ID_PRO || "",
+                }),
             });
             const data = await res.json();
 
-            if (data.url) {
-                window.location.href = data.url; // Redirect to Stripe Checkout
+            if (res.ok && data.url) {
+                window.location.href = data.url;
             } else {
-                alert("Failed to start checkout: " + data.error);
+                setError(data.error || "Unable to initiate Stripe checkout.");
                 setLoading(false);
             }
-        } catch (err) {
-            console.error(err);
-            alert("Something went wrong");
+        } catch (err: any) {
+            setError(err.message || "Network error while contacting billing service.");
             setLoading(false);
         }
     };
@@ -33,20 +36,25 @@ export default function PricingPage() {
     return (
         <AppLayout>
             <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "60px 24px 100px" }}>
-
                 {/* Header */}
-                <div className="text-center mb-16">
+                <div className="text-center mb-12">
                     <h1 style={{ fontFamily: "'Sora', sans-serif", fontWeight: 800, fontSize: "40px", color: "#fff", marginBottom: "16px" }}>
                         Simple, Transparent Pricing
                     </h1>
-                    <p style={{ fontSize: "16px", color: "#A0A0A0", maxWidth: "500px", margin: "0 auto", lineHeight: 1.6 }}>
-                        Upgrade to Pro to unlock 4K downloads, unlimited AI generation, and lightning-fast processing speeds.
+                    <p style={{ fontSize: "16px", color: "#A0A0A0", maxWidth: "540px", margin: "0 auto", lineHeight: 1.6 }}>
+                        All core YouTube, PDF, and image tools work out of the box. Upgrade to Pro for priority queues and higher limits.
                     </p>
                 </div>
 
+                {error && (
+                    <div className="max-w-[800px] mx-auto mb-8 p-4 rounded-xl flex items-start gap-3" style={{ background: "rgba(255,45,45,0.08)", border: "1px solid rgba(255,45,45,0.25)", color: "#FF6B6B" }}>
+                        <AlertCircle size={18} className="flex-shrink-0 mt-0.5" />
+                        <div style={{ fontSize: "13px", lineHeight: 1.5 }}>{error}</div>
+                    </div>
+                )}
+
                 {/* Pricing Cards */}
                 <div className="grid md:grid-cols-2 gap-8 max-w-[800px] mx-auto">
-
                     {/* Free Plan */}
                     <div className="glass-card flex flex-col p-8" style={{ border: "1px solid rgba(255,255,255,0.08)" }}>
                         <div className="mb-6">
@@ -58,17 +66,17 @@ export default function PricingPage() {
                             <span style={{ fontSize: "16px", color: "#606060" }}>/month</span>
                         </div>
 
-                        <button className="btn-ghost w-full mb-8" style={{ padding: "14px", fontSize: "15px", fontWeight: 600, border: "1px solid rgba(255,255,255,0.1)" }}>
+                        <button disabled className="btn-ghost w-full mb-8" style={{ padding: "14px", fontSize: "15px", fontWeight: 600, border: "1px solid rgba(255,255,255,0.1)", cursor: "default" }}>
                             Current Plan
                         </button>
 
                         <div className="flex flex-col gap-4 flex-1">
                             {[
-                                "1080p Video Downloads",
-                                "Basic AI Summaries",
-                                "Up to 50MB PDF uploads",
-                                "Standard processing speed",
-                                "Ads supported"
+                                "Up to 4K Video & 320kbps MP3 Downloads",
+                                "43+ YouTube Analytics, SEO & Revenue Tools",
+                                "Transcript, Subtitles, Summarizer & Study Notes",
+                                "Full PDF Suite (Merge, Split, Compress, Convert)",
+                                "Local AI Background Remover & HEIC Converter"
                             ].map((feature, i) => (
                                 <div key={i} className="flex items-center gap-3">
                                     <div style={{ width: "20px", height: "20px", borderRadius: "50%", background: "rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -88,7 +96,7 @@ export default function PricingPage() {
 
                         <div className="mb-6 mt-2">
                             <h2 style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, fontSize: "22px", color: "#fff", marginBottom: "8px" }}>Pro</h2>
-                            <p style={{ fontSize: "14px", color: "#ffb4b4" }}>For serious creators and professionals.</p>
+                            <p style={{ fontSize: "14px", color: "#ffb4b4" }}>For serious creators, agencies, and teams.</p>
                         </div>
                         <div className="mb-6">
                             <span style={{ fontSize: "42px", fontWeight: 800, color: "#fff", fontFamily: "'Sora', sans-serif" }}>$9<span style={{ fontSize: "24px" }}>.99</span></span>
@@ -96,7 +104,7 @@ export default function PricingPage() {
                         </div>
 
                         <button
-                            onClick={() => handleCheckout("price_placeholder")}
+                            onClick={handleCheckout}
                             disabled={loading}
                             className="btn-red w-full mb-8 flex items-center justify-center gap-2"
                             style={{ padding: "14px", fontSize: "15px", fontWeight: 600, boxShadow: "0 0 20px rgba(255,45,45,0.4)" }}
@@ -106,12 +114,12 @@ export default function PricingPage() {
 
                         <div className="flex flex-col gap-4 flex-1">
                             {[
-                                "4K / 8K Video Downloads",
-                                "Unlimited AI Video Generation",
-                                "Advanced AI PDF Chat (100MB+)",
-                                "Maximum priority server speed",
-                                "Zero Ads experience",
-                                "Early access to new features"
+                                "Priority High-Concurrency Media Queue",
+                                "Unlimited AI Video Summarization & Notes",
+                                "Extended 50MB+ Document & OCR Processing",
+                                "Batch Channel & SEO Audits",
+                                "Zero Ads & Priority Support",
+                                "Early Access to New Creator Utilities"
                             ].map((feature, i) => (
                                 <div key={i} className="flex items-center gap-3">
                                     <div style={{ width: "20px", height: "20px", borderRadius: "50%", background: "rgba(255,45,45,0.2)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -131,14 +139,9 @@ export default function PricingPage() {
                         <span style={{ fontSize: "13px", color: "#A0A0A0" }}>Bank-level SSL Encryption</span>
                     </div>
                     <div className="flex items-center gap-2">
-                        <svg width="32" height="20" viewBox="0 0 32 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="32" height="20" rx="4" fill="#635BFF" />
-                            <path d="M12.9231 10.9701C12.9231 9.77607 14.1538 9.20891 15.6923 9.20891C16.8974 9.20891 17.8205 9.47756 18.2308 9.68652V7.17906C17.6154 6.94025 16.3846 6.70144 14.9744 6.70144C12.0256 6.70144 10.0256 8.22383 10.0256 11.2388C10.0256 15.5671 16.0256 15.4179 16.0256 17.5373C16.0256 18.3432 15.2821 19.3582 13.5641 19.3582C12.0256 19.3582 10.5128 18.9104 9.89743 18.5224V21.1791C10.9231 21.6268 12.359 21.8358 13.8974 21.8358C17.0769 21.8358 19.0769 20.2835 19.0769 17.2089C19.0769 12.6418 12.9231 12.9104 12.9231 10.9701Z" fill="white" />
-                        </svg>
-                        <span style={{ fontSize: "13px", color: "#A0A0A0" }}>Powered by Stripe</span>
+                        <span style={{ fontSize: "13px", color: "#A0A0A0" }}>Powered by Stripe Checkout</span>
                     </div>
                 </div>
-
             </div>
         </AppLayout>
     );

@@ -47,7 +47,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
     return (
         <>
-            {/* Mobile overlay */}
             {isOpen && (
                 <div
                     className="sidebar-overlay lg:hidden"
@@ -67,9 +66,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 }}
             >
                 {/* Logo */}
-                <div
+                <Link
+                    href="/"
                     className="flex items-center gap-3 px-4 py-5"
-                    style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
+                    style={{ borderBottom: "1px solid rgba(255,255,255,0.06)", textDecoration: "none" }}
                 >
                     <div className="tk-logo">TK</div>
                     <div>
@@ -85,17 +85,17 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                             TubeKit Pro
                         </div>
                         <div style={{ fontSize: "11px", color: "#606060", lineHeight: 1 }}>
-                            Every tool you need.
+                            43+ Creator &amp; AI Tools
                         </div>
                     </div>
                     <button
-                        onClick={onClose}
+                        onClick={(e) => { e.preventDefault(); onClose(); }}
                         className="ml-auto lg:hidden"
                         style={{ color: "#606060" }}
                     >
                         <X size={18} />
                     </button>
-                </div>
+                </Link>
 
                 {/* Search */}
                 <div className="px-3 py-3">
@@ -107,7 +107,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                         />
                         <input
                             type="text"
-                            placeholder="Search tools..."
+                            placeholder="Search 50+ tools..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="input-field"
@@ -208,14 +208,16 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                         </span>
                     </div>
                     <p style={{ fontSize: "12px", color: "#A0A0A0", marginBottom: "12px", lineHeight: 1.5 }}>
-                        Unlimited downloads, 4K quality, AI features & more.
+                        Unlimited downloads, 4K quality, AI features &amp; more.
                     </p>
-                    <button
-                        className="btn-red w-full"
-                        style={{ padding: "8px 16px", fontSize: "13px", position: "relative", zIndex: 1 }}
+                    <Link
+                        href="/pricing"
+                        onClick={onClose}
+                        className="btn-red w-full block text-center"
+                        style={{ padding: "8px 16px", fontSize: "13px", position: "relative", zIndex: 1, textDecoration: "none" }}
                     >
                         Upgrade — $9.99/mo
-                    </button>
+                    </Link>
                 </div>
             </aside>
         </>

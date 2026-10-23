@@ -1,7 +1,7 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import AppLayout from "@/components/AppLayout";
-import { Sparkles, Search, Loader2, Play, Clock, CheckCircle, AlertCircle, RefreshCw, FileText, LayoutList, ListChecks } from "lucide-react";
+import { Sparkles, Search, Loader2, Play, Clock, AlertCircle, RefreshCw, FileText, LayoutList, ListChecks, Lightbulb, Tag, Copy, Check } from "lucide-react";
 
 export default function VideoSummarizerPage() {
     const [url, setUrl] = useState("");
@@ -9,12 +9,13 @@ export default function VideoSummarizerPage() {
     const [length, setLength] = useState("medium");
     const [processing, setProcessing] = useState(false);
     const [videoInfo, setVideoInfo] = useState<any>(null);
-    const [summary, setSummary] = useState("");
+    const [summaryResult, setSummaryResult] = useState<any>(null);
     const [error, setError] = useState("");
+    const [copied, setCopied] = useState(false);
 
     async function handleAnalyze() {
         if (!url.trim()) return;
-        setProcessing(true); setError(""); setVideoInfo(null); setSummary("");
+        setProcessing(true); setError(""); setVideoInfo(null); setSummaryResult(null);
         try {
             const res = await fetch("/api/analyze", {
                 method: "POST",
@@ -22,7 +23,7 @@ export default function VideoSummarizerPage() {
                 body: JSON.stringify({ url })
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || data.error || "Failed");
+            if (!res.ok) throw new Error(data.detail || data.error || "Failed to analyze video");
             setVideoInfo(data);
         } catch (e: any) {
             setError(e.message);
@@ -32,7 +33,7 @@ export default function VideoSummarizerPage() {
     }
 
     async function handleSummarize() {
-        setProcessing(true); setError(""); setSummary("");
+        setProcessing(true); setError(""); setSummaryResult(null);
         try {
             const res = await fetch("/api/summarize", {
                 method: "POST",
@@ -41,12 +42,26 @@ export default function VideoSummarizerPage() {
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.detail || data.error || "Failed to summarize");
-            setSummary(data.summary);
+            setSummaryResult(data);
         } catch (e: any) {
             setError(e.message);
         } finally {
             setProcessing(false);
         }
+    }
+
+    function handleCopy() {
+        if (!summaryResult) return;
+        const points = Array.isArray(summaryResult.summary)
+            ? summaryResult.summary.map((s: any) => typeof s === "string" ? s : `[${s.time || "0:00"}] ${s.point || ""}`).join("\n")
+            : String(summaryResult.summary || "");
+        const takeaways = Array.isArray(summaryResult.takeaways)
+            ? summaryResult.takeaways.map((t: string, i: number) => `${i + 1}. ${t}`).join("\n")
+            : "";
+        const text = `# ${summaryResult.title || videoInfo?.title || "Video Summary"}\n\n## Summary\n${points}\n\n## Key Takeaways\n${takeaways}`;
+        navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
     }
 
     return (
@@ -58,7 +73,7 @@ export default function VideoSummarizerPage() {
                     </div>
                     <div>
                         <h1 style={{ fontFamily: "'Sora',sans-serif", fontWeight: 700, fontSize: "26px", color: "#fff" }}>AI Video Summarizer</h1>
-                        <p style={{ color: "#606060", fontSize: "14px" }}>Get instant insights and bullet points from any YouTube video using AI.</p>
+                        <p style={{ color: "#606060", fontSize: "14px" }}>Get instant insights, timestamped points, and takeaways from any YouTube video.</p>
                     </div>
                 </div>
 
@@ -108,7 +123,7 @@ export default function VideoSummarizerPage() {
                             </div>
 
                             <div className="p-6">
-                                {!summary ? (
+                                {!summaryResult ? (
                                     <>
                                         <div className="grid grid-cols-2 gap-6 mb-8">
                                             <div>
@@ -139,27 +154,72 @@ export default function VideoSummarizerPage() {
                                             className="btn-red w-full flex items-center justify-center gap-2"
                                             style={{ padding: "16px", fontSize: "16px", fontWeight: 700, background: "linear-gradient(135deg, #9333EA 0%, #7E22CE 100%)", border: "none", boxShadow: "0 4px 20px rgba(147,51,234,0.3)" }}
                                         >
-                                            {processing ? <><Loader2 size={18} className="animate-spin" />Generating Summary...</> : <><Sparkles size={18} />Generate AI Summary</>}
+                                            {processing ? <><Loader2 size={18} className="animate-spin" />Generating Summary...</> : <><Sparkles size={18} />Generate Summary</>}
                                         </button>
                                     </>
                                 ) : (
-                                    <div style={{ animation: "fadeIn 0.5s ease" }}>
+                                    <div style={{ animation: "fadeIn 0.4s ease" }}>
                                         <div className="flex items-center justify-between mb-4">
-                                            <h3 className="flex items-center gap-2" style={{ fontSize: "14px", fontWeight: 600, color: "#fff" }}><FileText size={16} /> Summary Results</h3>
-                                            <button onClick={() => setSummary("")} className="btn-ghost flex items-center gap-2" style={{ fontSize: "12px", padding: "6px 12px" }}><RefreshCw size={12} /> Regenerate</button>
+                                            <h3 className="flex items-center gap-2" style={{ fontSize: "14px", fontWeight: 600, color: "#fff" }}>
+                                                <FileText size={16} style={{ color: "#A855F7" }} /> Summary Breakdown
+                                            </h3>
+                                            <div className="flex gap-2">
+                                                <button onClick={handleCopy} className="btn-ghost flex items-center gap-2" style={{ fontSize: "12px", padding: "6px 12px" }}>
+                                                    {copied ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}
+                                                </button>
+                                                <button onClick={() => setSummaryResult(null)} className="btn-ghost flex items-center gap-2" style={{ fontSize: "12px", padding: "6px 12px" }}>
+                                                    <RefreshCw size={12} /> Regenerate
+                                                </button>
+                                            </div>
                                         </div>
-                                        <div style={{
-                                            background: "rgba(255,255,255,0.02)",
-                                            border: "1px solid rgba(255,255,255,0.06)",
-                                            borderRadius: "12px",
-                                            padding: "24px",
-                                            color: "#A0A0A0",
-                                            fontSize: "15px",
-                                            lineHeight: 1.7,
-                                            whiteSpace: "pre-wrap"
-                                        }}>
-                                            {summary}
+
+                                        <div className="space-y-3 mb-6" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "12px", padding: "20px" }}>
+                                            {Array.isArray(summaryResult.summary) ? (
+                                                summaryResult.summary.map((item: any, idx: number) => (
+                                                    <div key={idx} className="flex gap-3">
+                                                        <span style={{ fontSize: "11px", color: "#A855F7", fontFamily: "monospace", fontWeight: 600, minWidth: "42px", paddingTop: "3px" }}>
+                                                            {item.time || "0:00"}
+                                                        </span>
+                                                        <p style={{ fontSize: "14px", color: "#D0D0D0", lineHeight: 1.6 }}>
+                                                            {typeof item === "string" ? item : item.point}
+                                                        </p>
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <p style={{ fontSize: "14px", color: "#D0D0D0", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>
+                                                    {String(summaryResult.summary || "")}
+                                                </p>
+                                            )}
                                         </div>
+
+                                        {Array.isArray(summaryResult.takeaways) && summaryResult.takeaways.length > 0 && (
+                                            <div className="mb-5 p-4 rounded-xl" style={{ background: "rgba(147,51,234,0.06)", border: "1px solid rgba(147,51,234,0.2)" }}>
+                                                <h4 className="flex items-center gap-2 mb-3" style={{ fontSize: "13px", fontWeight: 600, color: "#fff" }}>
+                                                    <Lightbulb size={14} style={{ color: "#A855F7" }} /> Key Takeaways
+                                                </h4>
+                                                <ol className="space-y-2">
+                                                    {summaryResult.takeaways.map((t: string, i: number) => (
+                                                        <li key={i} style={{ fontSize: "13.5px", color: "#C0C0C0", display: "flex", gap: "8px" }}>
+                                                            <span style={{ color: "#A855F7", fontWeight: 600 }}>{i + 1}.</span>
+                                                            <span>{t}</span>
+                                                        </li>
+                                                    ))}
+                                                </ol>
+                                            </div>
+                                        )}
+
+                                        {Array.isArray(summaryResult.topics) && summaryResult.topics.length > 0 && (
+                                            <div>
+                                                <h4 className="flex items-center gap-2 mb-2" style={{ fontSize: "12px", fontWeight: 600, color: "#A0A0A0" }}>
+                                                    <Tag size={13} style={{ color: "#A855F7" }} /> Topics Covered
+                                                </h4>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {summaryResult.topics.map((t: string) => (
+                                                        <span key={t} className="pill" style={{ fontSize: "11px" }}>{t}</span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>

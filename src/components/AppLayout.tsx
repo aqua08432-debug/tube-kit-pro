@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Home, Play, FileText, Sparkles, MoreHorizontal } from "lucide-react";
 import Sidebar from "./Sidebar";
 import TopNav from "./TopNav";
 
@@ -64,11 +65,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 }}
             >
                 {[
-                    { label: "Home", href: "/", emoji: "🏠" },
-                    { label: "YouTube", href: "/youtube-downloader", emoji: "▶" },
-                    { label: "PDF", href: "/pdf-tools", emoji: "📄" },
-                    { label: "AI", href: "/youtube-summarizer", emoji: "🤖" },
-                    { label: "More", href: "#", emoji: "⋯", onClick: () => setSidebarOpen(true) },
+                    { label: "Home", href: "/", Icon: Home },
+                    { label: "YouTube", href: "/youtube-downloader", Icon: Play },
+                    { label: "PDF", href: "/pdf-tools", Icon: FileText },
+                    { label: "AI", href: "/youtube-summarizer", Icon: Sparkles },
+                    { label: "More", href: "#", Icon: MoreHorizontal, onClick: () => setSidebarOpen(true) },
                 ].map((item) => (
                     <a
                         key={item.href}
@@ -77,7 +78,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                         className="flex flex-col items-center gap-1"
                         style={{ color: "#606060", textDecoration: "none", fontSize: "10px" }}
                     >
-                        <span style={{ fontSize: "18px" }}>{item.emoji}</span>
+                        <item.Icon size={18} strokeWidth={1.75} />
                         <span>{item.label}</span>
                     </a>
                 ))}

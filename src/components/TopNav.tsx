@@ -1,43 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, HelpCircle, Menu, ChevronRight, Home } from "lucide-react";
+import { Layers, HelpCircle, Menu, ChevronRight, Home, Shield, Crown } from "lucide-react";
 
 interface TopNavProps {
     onMenuClick: () => void;
 }
 
 function getBreadcrumb(pathname: string): string[] {
-    const crumbMap: Record<string, string[]> = {
-        "/": ["Home"],
-        "/youtube-downloader": ["Home", "AI YouTube", "Video Downloader"],
-        "/youtube-summarizer": ["Home", "AI YouTube", "Summarizer"],
-        "/youtube-transcript": ["Home", "AI YouTube", "Transcript"],
-        "/youtube-subtitle": ["Home", "AI YouTube", "Subtitle"],
-        "/youtube-to-notes": ["Home", "AI YouTube", "To Notes"],
-        "/youtube-to-mp3": ["Home", "AI YouTube", "To MP3"],
-        "/youtube-to-mp4": ["Home", "AI YouTube", "To MP4"],
-        "/youtube-audio-downloader": ["Home", "AI YouTube", "Audio Downloader"],
-        "/youtube-insight-card": ["Home", "Insight Card", "YouTube Card"],
-        "/pdf-tools": ["Home", "AI PDF", "PDF Tools"],
-        "/pdf-chat": ["Home", "AI PDF", "PDF Chat"],
-        "/pdf-to-word": ["Home", "AI PDF", "PDF to Word"],
-        "/pdf-to-excel": ["Home", "AI PDF", "PDF to Excel"],
-        "/pdf-to-ppt": ["Home", "AI PDF", "PDF to PPT"],
-        "/pdf-to-image": ["Home", "AI PDF", "PDF to Image"],
-        "/compress-pdf": ["Home", "AI PDF", "Compress PDF"],
-        "/ocr-pdf": ["Home", "AI PDF", "OCR PDF"],
-        "/ai-image-generator": ["Home", "More Tools", "AI Image Generator"],
-        "/ai-video-generator": ["Home", "More Tools", "AI Video Generator"],
-    };
-    return crumbMap[pathname] || ["Home", ...pathname.slice(1).split("/").map(s => s.replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase()))];
+    if (pathname === "/") return ["Home"];
+    return [
+        "Home",
+        ...pathname
+            .slice(1)
+            .split("/")
+            .map((s) => s.replace(/-/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())),
+    ];
 }
 
 export default function TopNav({ onMenuClick }: TopNavProps) {
     const pathname = usePathname();
     const crumbs = getBreadcrumb(pathname);
-    const [notifications] = useState(2);
 
     return (
         <header
@@ -63,11 +47,11 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
                     {crumbs.map((crumb, i) => (
                         <span key={i} className="flex items-center gap-1.5">
                             {i === 0 && (
-                                <Home size={13} style={{ color: "#606060" }} />
+                                <Link href="/" className="flex items-center gap-1" style={{ textDecoration: "none" }}>
+                                    <Home size={13} style={{ color: "#606060" }} />
+                                </Link>
                             )}
-                            {i > 0 && (
-                                <ChevronRight size={12} style={{ color: "#3a3a3a" }} />
-                            )}
+                            {i > 0 && <ChevronRight size={12} style={{ color: "#3a3a3a" }} />}
                             <span
                                 style={{
                                     fontSize: "13px",
@@ -83,43 +67,49 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
                 </nav>
             </div>
 
-            {/* Right: actions */}
+            {/* Right: working navigation actions */}
             <div className="flex items-center gap-2">
-                {/* Notification bell */}
-                <button
-                    className="relative p-2 rounded-lg btn-ghost"
-                    aria-label="Notifications"
+                <Link
+                    href="/more-tools"
+                    className="btn-ghost flex items-center gap-1.5 px-3 py-1.5 rounded-lg"
+                    style={{ fontSize: "12.5px", textDecoration: "none" }}
                 >
-                    <Bell size={17} />
-                    {notifications > 0 && (
-                        <span
-                            className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full"
-                            style={{ background: "#FF2D2D" }}
-                        />
-                    )}
-                </button>
+                    <Layers size={14} style={{ color: "#FF2D2D" }} />
+                    <span className="hidden sm:inline">43+ Tools Directory</span>
+                </Link>
 
-                {/* Help */}
-                <button className="p-2 rounded-lg btn-ghost" aria-label="Help">
+                <Link
+                    href="/about"
+                    className="p-2 rounded-lg btn-ghost"
+                    aria-label="About & Help"
+                    title="About TubeKit Pro"
+                    style={{ textDecoration: "none" }}
+                >
                     <HelpCircle size={17} />
-                </button>
+                </Link>
 
-                {/* Avatar */}
-                <button
+                <Link
+                    href="/admin"
+                    className="p-2 rounded-lg btn-ghost"
+                    aria-label="Admin Console"
+                    title="Admin Diagnostics"
+                    style={{ textDecoration: "none" }}
+                >
+                    <Shield size={17} />
+                </Link>
+
+                <Link
+                    href="/pricing"
                     className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
                     style={{
-                        background: "rgba(255,255,255,0.05)",
-                        border: "1px solid rgba(255,255,255,0.08)",
+                        background: "rgba(255,45,45,0.1)",
+                        border: "1px solid rgba(255,45,45,0.25)",
+                        textDecoration: "none",
                     }}
                 >
-                    <div
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold"
-                        style={{ background: "linear-gradient(135deg, #FF2D2D, #FF6B35)", color: "#fff" }}
-                    >
-                        U
-                    </div>
-                    <span style={{ fontSize: "13px", color: "#A0A0A0" }}>Account</span>
-                </button>
+                    <Crown size={14} style={{ color: "#FF2D2D" }} />
+                    <span style={{ fontSize: "12.5px", fontWeight: 600, color: "#fff" }}>Pro</span>
+                </Link>
             </div>
         </header>
     );

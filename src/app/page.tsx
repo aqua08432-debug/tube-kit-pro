@@ -4,34 +4,34 @@ import Link from "next/link";
 import {
   ArrowRight, Download, Music, Sparkles, MessageSquare, FileText,
   FileEdit, LayoutTemplate, Image, ImageIcon, Zap, Shield,
-  Globe, Star, Play, Search, TrendingUp, Cpu,
+  Globe, Star, Play, Search, TrendingUp, Cpu, ScanSearch, Layers
 } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const featuredTools = [
   { label: "Video Downloader", href: "/youtube-downloader", icon: Download, description: "Download YouTube videos in up to 4K quality instantly.", color: "#FF2D2D", badge: "Hot" },
   { label: "YouTube to MP3", href: "/youtube-to-mp3", icon: Music, description: "Extract high-quality 320kbps audio from any video.", color: "#FF6B35" },
-  { label: "AI Summarizer", href: "/youtube-summarizer", icon: Sparkles, description: "Get concise intelligent summaries of long videos.", color: "#8B5CF6", badge: "AI" },
-  { label: "PDF Chat", href: "/pdf-chat", icon: MessageSquare, description: "Interact with your PDF documents using advanced AI.", color: "#06B6D4" },
-  { label: "Transcript Extract", href: "/youtube-transcript", icon: FileText, description: "Instant transcription with timestamps.", color: "#10B981" },
-  { label: "Background Remover", href: "/bg-remover", icon: Image, description: "Pro-level background removal in one click.", color: "#FF2D2D", badge: "New" },
-  { label: "HEIC Converter", href: "/heic-converter", icon: ImageIcon, description: "Batch convert iPhone photos to JPG/PNG.", color: "#10B981" },
-  { label: "Insight Cards", href: "/youtube-insight-card", icon: LayoutTemplate, description: "Generate beautiful visual cards for sharing insights.", color: "#EC4899" },
-  { label: "PDF to Word", href: "/pdf-to-word", icon: FileEdit, description: "Pixel-perfect conversion from PDF to Word docs.", color: "#F59E0B" },
+  { label: "Monetization Checker", href: "/youtube-monetization-checker", icon: ScanSearch, description: "Audit YPP monetization indicators, ad suitability, and channel signals.", color: "#10B981", badge: "Featured" },
+  { label: "AI Summarizer", href: "/youtube-summarizer", icon: Sparkles, description: "Get concise intelligent summaries and key takeaways of long videos.", color: "#8B5CF6", badge: "AI" },
+  { label: "PDF Chat", href: "/pdf-chat", icon: MessageSquare, description: "Interact with your PDF documents with grounded page citations.", color: "#06B6D4" },
+  { label: "Transcript Extract", href: "/youtube-transcript", icon: FileText, description: "Instant transcription with timestamps, SRT, and VTT downloads.", color: "#10B981" },
+  { label: "Background Remover", href: "/bg-remover", icon: Image, description: "Local AI background segmentation powered by rembg.", color: "#FF2D2D", badge: "New" },
+  { label: "HEIC Converter", href: "/heic-converter", icon: ImageIcon, description: "Batch convert iPhone HEIC/HEIF photos to JPG, PNG, or WebP.", color: "#10B981" },
+  { label: "43+ YouTube Tools Hub", href: "/more-tools", icon: Layers, description: "Access all 43+ SEO, metadata, comment, revenue, and audio utilities.", color: "#EC4899", badge: "43+ Tools" },
 ];
 
 const categories = [
-  { name: "YouTube Tools", count: 9, icon: Play },
-  { name: "AI Utilities", count: 3, icon: Sparkles },
-  { name: "PDF Suite", count: 5, icon: FileText },
-  { name: "Image Tools", count: 3, icon: Image },
+  { name: "YouTube Suite", count: 43, icon: Play, href: "/more-tools" },
+  { name: "AI & Transcripts", count: 8, icon: Sparkles, href: "/youtube-summarizer" },
+  { name: "PDF Document Suite", count: 14, icon: FileText, href: "/pdf-tools" },
+  { name: "Image & Audio", count: 6, icon: Image, href: "/bg-remover" },
 ];
 
 const testimonials = [
-  { name: "Alex Rivers", role: "Content Creator", content: "TubeKit Pro has completely changed my workflow. The AI summarizer saves me hours every week.", avatar: "AR" },
-  { name: "Sarah Chen", role: "Student", content: "The PDF-to-Notes feature is a lifesaver for studying. Everything is so clean and fast.", avatar: "SC" },
+  { name: "Alex Rivers", role: "Content Creator", content: "TubeKit Pro has completely changed my workflow. The AI summarizer and SEO audit tools save me hours every week.", avatar: "AR" },
+  { name: "Sarah Chen", role: "Student & Researcher", content: "The YouTube-to-Notes and PDF Chat tools are a lifesaver for studying. Everything is fast, transparent, and clean.", avatar: "SC" },
 ];
 
 export default function HomePage() {
@@ -58,7 +58,7 @@ export default function HomePage() {
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-8"
               style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(10px)" }}>
               <span className="flex h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-              <span className="text-xs font-semibold tracking-wider uppercase text-gray-400">Trusted by 2M+ users worldwide</span>
+              <span className="text-xs font-semibold tracking-wider uppercase text-gray-400">Complete 43+ YouTube, AI &amp; PDF Utility Suite</span>
             </div>
 
             <h1 className="text-5xl md:text-7xl font-extrabold mb-6 tracking-tight leading-[1.1]"
@@ -68,7 +68,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto mb-12 leading-relaxed">
-              Download, summarize, convert, and analyze YouTube videos and documents with pro-grade tools. Fast, free, no sign-up required.
+              Download, summarize, convert, and audit YouTube videos, channels, and PDFs with 43+ pro-grade tools.
             </p>
 
             {/* URL input bar */}
@@ -104,12 +104,13 @@ export default function HomePage() {
                 </div>
               </div>
               <div className="flex flex-wrap justify-center items-center gap-3 mt-6">
-                <span className="text-xs font-medium text-gray-500">TOOLS:</span>
+                <span className="text-xs font-medium text-gray-500">POPULAR:</span>
                 {[
+                  ["All 43+ Tools", "/more-tools"],
+                  ["Monetization Checker", "/youtube-monetization-checker"],
                   ["AI Summarizer", "/youtube-summarizer"],
-                  ["MP3 Converter", "/youtube-to-mp3"],
-                  ["Background Remover", "/bg-remover"],
-                  ["PDF Chat", "/pdf-chat"],
+                  ["SEO Score Checker", "/youtube-seo-score-checker"],
+                  ["PDF Suite", "/pdf-tools"],
                 ].map(([tag, href]) => (
                   <Link key={tag} href={href}
                     className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-400 hover:text-white hover:border-red-500/50 transition-all">
@@ -126,13 +127,13 @@ export default function HomePage() {
               {categories.map((cat) => {
                 const Icon = cat.icon;
                 return (
-                  <div key={cat.name} className="glass-card p-6 flex flex-col items-center text-center group cursor-pointer">
+                  <Link key={cat.name} href={cat.href} className="glass-card p-6 flex flex-col items-center text-center group cursor-pointer" style={{ textDecoration: "none" }}>
                     <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center mb-4 group-hover:bg-red-600/20 transition-colors">
                       <Icon className="text-white group-hover:text-red-500 transition-colors" size={24} />
                     </div>
                     <h3 className="text-sm font-bold text-white mb-1">{cat.name}</h3>
                     <p className="text-xs text-gray-500 font-medium">{cat.count} Professional Tools</p>
-                  </div>
+                  </Link>
                 );
               })}
             </div>
@@ -147,8 +148,8 @@ export default function HomePage() {
                 </h2>
                 <div className="h-1.5 w-20 bg-gradient-to-r from-red-600 to-orange-600 rounded-full" />
               </div>
-              <Link href="/youtube-downloader" className="group text-gray-400 flex items-center gap-2 hover:text-red-500 transition-colors">
-                Explore all tools
+              <Link href="/more-tools" className="group text-gray-400 flex items-center gap-2 hover:text-red-500 transition-colors">
+                Explore all 43+ tools
                 <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-red-600/10 transition-colors">
                   <ArrowRight size={14} />
                 </div>
@@ -193,8 +194,8 @@ export default function HomePage() {
                 </h2>
                 <div className="space-y-6">
                   {[
-                    { title: "Privacy First", desc: "All files are processed locally and deleted immediately after download.", icon: Shield },
-                    { title: "Lightning Fast", desc: "Direct YouTube pipeline ensures your downloads happen in seconds.", icon: Zap },
+                    { title: "Privacy First", desc: "All files are processed locally and temp jobs are automatically cleaned.", icon: Shield },
+                    { title: "Real Data Pipeline", desc: "Direct yt-dlp, FFmpeg, PyMuPDF, and rembg pipelines with zero fake placeholders.", icon: Zap },
                     { title: "Cross-Platform", desc: "Use TubeKit Pro on any device — Mobile, Tablet, or Desktop.", icon: Globe },
                   ].map((item, i) => (
                     <div key={i} className="flex gap-5">
@@ -214,10 +215,10 @@ export default function HomePage() {
                   <div className="w-full h-full bg-[#0D0D0D] rounded-[30px] p-8 flex flex-col justify-center">
                     <div className="grid grid-cols-2 gap-8">
                       {[
-                        { label: "Files Processed", value: "14M+", icon: TrendingUp },
-                        { label: "Global Users", value: "2.5M", icon: Globe },
-                        { label: "Server Uptime", value: "99.9%", icon: Cpu },
-                        { label: "Average Rating", value: "4.9/5", icon: Star },
+                        { label: "YouTube Tools", value: "43+", icon: TrendingUp },
+                        { label: "PDF & Image Tools", value: "18+", icon: Globe },
+                        { label: "API Endpoints", value: "50", icon: Cpu },
+                        { label: "Local Processing", value: "100%", icon: Star },
                       ].map((stat, i) => (
                         <div key={i}>
                           <stat.icon className="text-red-500 mb-2" size={20} />
@@ -238,7 +239,7 @@ export default function HomePage() {
           <section className="pb-32">
             <div className="text-center mb-16">
               <h2 className="text-3xl font-bold text-white mb-4">What Our Users Say</h2>
-              <p className="text-gray-500">Loved by millions of creators and professionals.</p>
+              <p className="text-gray-500">Built for creators, editors, researchers, and developers.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
               {testimonials.map((t, idx) => (
