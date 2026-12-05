@@ -285,6 +285,90 @@ def get_ydl_base_opts() -> Dict[str, Any]:
 
 # ── Video Metadata & Inspection ───────────────────────────────────────────────
 
+def _fetch_watch_html_or_oembed_fallback(vid: str) -> Tuple[Dict[str, Any], str]:
+    """
+    Public watch-page HTML (ytInitialPlayerResponse) and YouTube oEmbed fallback
+    for environments (such as serverless datacenter IPs) where yt-dlp hits bot checks
+    and YOUTUBE_API_KEY is not configured. Returns ({}, '') for unavailable/deleted videos.
+    """
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+        ),
+        "Accept-Language": "en-US,en;q=0.9",
+        "Cookie": "CONSENT=YES+cb; SOCS=CAI",
+    }
+
+    try:
+        r = requests.get(f"https://www.youtube.com/watch?v={vid}&hl=en", headers=headers, timeout=10)
+        if r.ok and r.text:
+            m = re.search(r"ytInitialPlayerResponse\s*=\s*", r.text)
+            if m:
+                try:
+                    player_resp, _ = json.JSONDecoder().raw_decode(r.text, m.end())
+                    play_status = (player_resp.get("playabilityStatus") or {}).get("status", "")
+                    vd = player_resp.get("videoDetails") or {}
+                    mf = (player_resp.get("microformat") or {}).get("playerMicroformatRenderer") or {}
+                    if play_status == "ERROR" and not vd:
+                        return {}, ""
+                    if vd and vd.get("videoId") == vid:
+                        pub_date = (mf.get("publishDate") or mf.get("uploadDate") or "").replace("-", "")
+                        return {
+                            "id": vid,
+                            "title": vd.get("title"),
+                            "uploader": vd.get("author"),
+                            "channel": vd.get("author"),
+                            "channel_id": vd.get("channelId"),
+                            "duration": int(vd.get("lengthSeconds") or 0),
+                            "view_count": int(vd.get("viewCount") or 0),
+                            "description": vd.get("shortDescription") or "",
+                            "tags": vd.get("keywords") or [],
+                            "upload_date": pub_date[:8] if len(pub_date) >= 8 else "",
+                            "categories": [mf["category"]] if mf.get("category") else [],
+                            "playable_in_embed": bool(mf.get("embed", {}).get("iframeUrl", True)),
+                            "is_live": bool(vd.get("isLiveContent") and mf.get("liveBroadcastDetails", {}).get("isLiveNow")),
+                            "was_live": bool(vd.get("isLiveContent")),
+                            "availability": "public" if mf.get("isFamilySafe", True) else "age_restricted_or_limited",
+                            "age_limit": 0 if mf.get("isFamilySafe", True) else 18,
+                        }, "youtube_watch_html"
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    # Official unauthenticated oEmbed fallback (returns 400/401/404 for deleted/private videos)
+    try:
+        oe = requests.get(
+            "https://www.youtube.com/oembed",
+            params={"url": f"https://www.youtube.com/watch?v={vid}", "format": "json"},
+            timeout=8,
+        )
+        if oe.ok:
+            ojson = oe.json()
+            if ojson.get("title"):
+                return {
+                    "id": vid,
+                    "title": ojson.get("title"),
+                    "uploader": ojson.get("author_name"),
+                    "channel": ojson.get("author_name"),
+                    "channel_url": ojson.get("author_url") or "",
+                    "description": "",
+                    "tags": [],
+                    "playable_in_embed": True,
+                    "availability": "public",
+                    "note": (
+                        "Limited metadata retrieved via YouTube oEmbed because YouTube blocked full "
+                        "extraction from this server IP. Configure YOUTUBE_API_KEY or YTDLP_COOKIES_FILE "
+                        "for full counts, tags, and download streams."
+                    ),
+                }, "youtube_oembed"
+    except Exception:
+        pass
+
+    return {}, ""
+
+
 def fetch_video_metadata(url_or_id: str) -> Dict[str, Any]:
     """
     Fetch rich public video metadata via YouTube Data API v3 (if YOUTUBE_API_KEY is configured)
@@ -335,6 +419,12 @@ def fetch_video_metadata(url_or_id: str) -> Dict[str, Any]:
                     source_used = "youtube_data_api_v3+yt-dlp" if data else "youtube_data_api_v3"
         except Exception:
             pass
+
+    if not data and not api_item:
+        fallback_data, fallback_source = _fetch_watch_html_or_oembed_fallback(vid)
+        if fallback_data:
+            data = fallback_data
+            source_used = fallback_source
 
     if not data and not api_item:
         # Handle private / unavailable / deleted status cleanly
@@ -444,6 +534,7 @@ def fetch_video_metadata(url_or_id: str) -> Dict[str, Any]:
         "language": snippet.get("defaultAudioLanguage") or snippet.get("defaultLanguage") or data.get("language") or None,
         "license": status_obj.get("license") or data.get("license") or "Standard YouTube License",
         "source": source_used,
+        "note": data.get("note"),
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
     }
     return cache_set(cache_key, result)

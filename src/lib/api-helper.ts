@@ -63,7 +63,12 @@ export async function proxyToBackend(
         body = req.body as BodyInit;
       } else {
         headers["Content-Type"] = "application/json";
-        const jsonBody = await req.json();
+        let jsonBody: unknown;
+        try {
+          jsonBody = await req.json();
+        } catch {
+          return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+        }
         body = JSON.stringify(jsonBody);
       }
     }
