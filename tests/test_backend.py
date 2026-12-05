@@ -318,6 +318,15 @@ def run_all_tests():
 
     print("[PASS] YouTube analytical, live extraction, unavailable-video & rate-limit tests verified")
 
+    # 11. Vercel ASGI route-dispatch wrapper (api/index.py)
+    import api.index as vercel_entry
+    vercel_client = TestClient(vercel_entry.app)
+    r_v_health = vercel_client.get("/api/index?_route=/api/health")
+    assert r_v_health.status_code == 200 and r_v_health.json()["status"] == "ok"
+    r_v_bad = vercel_client.get("/api/index?_route=/etc/passwd")
+    assert r_v_bad.status_code == 404
+    print("[PASS] Vercel ASGI /api/index?_route= dispatch verified")
+
 
 if __name__ == "__main__":
     run_all_tests()
